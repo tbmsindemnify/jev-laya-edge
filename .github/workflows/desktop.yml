@@ -20,3 +20,14 @@ jobs:
       - if: runner.os == 'Windows'
         run: choco install tesseract --yes --no-progress
       - run: python tests/desktop_smoke.py
+      - name: Capture the visible fixture window on Windows
+        if: runner.os == 'Windows'
+        run: python tests/desktop_smoke.py --screen
+      - name: Capture the visible fixture window on macOS when screen recording is granted
+        if: runner.os == 'macOS'
+        run: |
+          if python -c 'import Quartz, sys; sys.exit(0 if Quartz.CGPreflightScreenCaptureAccess() else 1)'; then
+            python tests/desktop_smoke.py --screen
+          else
+            echo "The runner has no Screen Recording grant. Only the image-fixture test ran." >> "$GITHUB_STEP_SUMMARY"
+          fi

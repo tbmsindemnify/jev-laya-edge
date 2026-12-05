@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--live", action="store_true", help="Use the real screen and a running local Laya.")
+parser.add_argument("--screen", action="store_true", help="Capture a fixture window on the real desktop.")
 args = parser.parse_args()
 app = QApplication([])
 app.setQuitOnLastWindowClosed(False)
@@ -58,8 +59,9 @@ QTest.qWait(200)
 if not args.live:
     server = HTTPServer(("127.0.0.1", 8010), Fixture)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    patch.object(QScreen, "grabWindow", lambda *a: sample()).start()
-    if sys.platform == "darwin":
+    if not args.screen:
+        patch.object(QScreen, "grabWindow", lambda *a: sample()).start()
+    if sys.platform == "darwin" and not args.screen:
         patch("Quartz.CGPreflightScreenCaptureAccess", return_value=True).start()
 overlay = Overlay(app)
 assert overlay.tray.isVisible() and not overlay.active
