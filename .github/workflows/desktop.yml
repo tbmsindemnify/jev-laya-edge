@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r desktop/requirements.txt
+      - run: python -m pip install -r desktop/requirements.txt pillow
       - if: runner.os == 'macOS'
         run: brew list tesseract >/dev/null 2>&1 || brew install tesseract
       - if: runner.os == 'Windows'

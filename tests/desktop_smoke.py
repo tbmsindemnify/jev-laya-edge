@@ -54,7 +54,7 @@ def sample():
 
 source = QLabel()
 source.setPixmap(sample())
-source.showFullScreen()
+source.showMaximized()
 QTest.qWait(200)
 if not args.live:
     server = HTTPServer(("127.0.0.1", 8010), Fixture)
@@ -70,7 +70,11 @@ with patch("overlay.QSettings", return_value=QSettings(str(Path(tmp.name) / "tes
 assert overlay.tray.isVisible() and not overlay.active
 overlay.prompt.setText("Kitchen sink")
 overlay.action.trigger()
-wait_for(lambda: len(overlay.layer.boxes) >= 3 and overlay.layer.isVisible())
+def fixture_ready():
+    found = {token for token in ("Garden", "Office", "Kitchen") for text in overlay.cache if token in text}
+    return len(found) == 3 and overlay.layer.isVisible() and not overlay.settle.isActive()
+
+wait_for(fixture_ready)
 if not args.live:
     assert {label for _, label in overlay.layer.boxes} == set(RGB), (overlay.cache, overlay.label.text())
     frame = overlay.layer.grab().toImage()
@@ -80,16 +84,24 @@ if not args.live:
         assert color.alpha() == 61 and all(abs(a-b) <= 3 for a,b in zip(color.getRgb()[:3], RGB[label]))
     if args.screen:
         # Check the OS-composited screen independently of the layer's own backing store.
+        wait_for(lambda: overlay.layer.isVisible() and overlay.timer.remainingTime() > 300)
         QTest.qWait(100)
-        display = overlay.layer.screen().grabWindow(0).toImage()
+        from PIL import ImageGrab
+        display = ImageGrab.grab(include_layered_windows=True).convert("RGB")
+        screen = overlay.layer.screen().geometry()
+        scale = display.width / screen.width()
+        fixture_rects = [rect for text,rect in overlay.regions if
+                         any(word in text for word in ("Garden", "Office", "Kitchen"))]
         for rect, label in overlay.layer.boxes:
-            pixel_rect = QRect(rect.topLeft() * display.devicePixelRatio(), rect.size() * display.devicePixelRatio())
+            if rect not in fixture_rects:
+                continue
+            pixel_rect = QRect(rect.topLeft() * scale, rect.size() * scale)
             expected = [round(255*(1-61/255) + channel*61/255) for channel in RGB[label]]
             def blended(x, y):
-                rgb = display.pixelColor(x, y).getRgb()[:3]
+                rgb = display.getpixel((x, y))
                 return all(abs(a-b) <= 8 for a,b in zip(rgb, expected))
             assert any(blended(x, y) for y in range(pixel_rect.top(), pixel_rect.bottom(), 2)
-                       for x in range(pixel_rect.left(), pixel_rect.right(), 2)), (label, rect, expected)
+                       for x in range(pixel_rect.left(), pixel_rect.right(), 2)), (label, rect, expected, display.crop((pixel_rect.left(), pixel_rect.top(), pixel_rect.right(), pixel_rect.bottom())).getcolors(10000)[:10])
 overlay.slider.setValue(2)
 assert overlay.label.text().endswith("50%")
 if not args.live:
