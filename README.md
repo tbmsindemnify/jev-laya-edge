@@ -1,26 +1,40 @@
 # Jev for local Laya
 
-An unpacked Microsoft Edge extension for Linux that colors visible passages and product cards by relevance as you scroll. Enter a search criterion, or leave it blank to rate reading quality. Each box has a translucent fill that keeps the text readable.
+An unpacked Microsoft Edge extension for Windows, macOS, and Linux that colors visible passages and product cards by relevance as you scroll. Enter a search criterion, or leave it blank to rate reading quality. Each box has a translucent fill that keeps the text readable.
 
 ## Setup
 
-1. Install Python 3 with virtual environment support and Microsoft Edge Stable on Linux.
-2. Start a local [Laya](https://github.com/NandhaKishorM/laya) inference server. From your checkout:
+Install Microsoft Edge Stable and Python 3.12, then download or clone this repository. Open a terminal in the checkout. These commands install the [Laya inference server](https://github.com/NandhaKishorM/laya) in a virtual environment and register the helper for the current user.
 
-   ```sh
-   python3 -m venv .venv
-   .venv/bin/python -m pip install 'laya[serve]'
-   LAYA_HOST=127.0.0.1 LAYA_PORT=8010 .venv/bin/laya-serve
-   ```
+### Windows (PowerShell)
 
-   Leave the server running. The first inference may download the English model weights. You can check readiness with `curl --fail http://127.0.0.1:8010/health`.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "laya[serve]" pyinstaller
+.\.venv\Scripts\python.exe install-host.py
+$env:LAYA_HOST = "127.0.0.1"
+$env:LAYA_PORT = "8010"
+.\.venv\Scripts\laya-serve.exe
+```
 
-3. In a second terminal, run `python3 install-host.py` from this checkout. Keep the checkout in place. The installer registers the Python helper in Edge Stable's per-user native messaging directory.
-4. Open `edge://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the **edge** folder. Pin **Jev for local Laya** if you want a toolbar Stop button.
+The installer builds a native messaging executable under the current user's Local AppData and registers it with Edge in the current user's registry.
+
+### macOS and Linux
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install 'laya[serve]'
+.venv/bin/python install-host.py
+LAYA_HOST=127.0.0.1 LAYA_PORT=8010 .venv/bin/laya-serve
+```
+
+### Load Jev in Edge
+
+Leave the server running. The first inference may download the English model weights. Open `http://127.0.0.1:8010/health` to check readiness. In the Edge profile where you want Jev, open `edge://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select this repository's **edge** folder. Keep the checkout and virtual environment in place. Pin **Jev for local Laya** for access to the toolbar control.
 
 ## Use
 
-On a regular web page, press **Alt+Shift+J** to start or stop. If that shortcut is already taken, assign a free one at `edge://extensions/shortcuts`. A mouse button mapped to the assigned shortcut also works.
+On a regular web page, press **Alt+Shift+J** (**Option+Shift+J** on Mac) to start or stop. If that shortcut is already taken, assign a free one at `edge://extensions/shortcuts`. A mouse button mapped to the assigned shortcut also works.
 
 Enter what you want in **What are you looking for?**, then press **Enter** or **Apply**. **Green cutoff** offers 25%, 50%, 75%, and 100%. Green means the estimated match meets the cutoff, yellow means a positive match below it, and red means the lowest rating. Moving the slider recolors cached results. The percentage represents match strength, not statistical accuracy.
 

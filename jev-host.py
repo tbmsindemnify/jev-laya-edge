@@ -67,6 +67,12 @@ def read_message():
 
 
 def main():
+    if sys.platform == "win32":
+        import msvcrt
+        import os
+
+        for stream in (sys.stdin, sys.stdout):
+            msvcrt.setmode(stream.fileno(), os.O_BINARY)
     try:
         request = read_message()
         if not isinstance(request, dict):

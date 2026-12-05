@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Jev for local Laya",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Highlight and classify text as you scroll and move between tabs.",
   "key": "MCowBQYDK2VwAyEA3UwWJYZOn8jgjPzNNBAPwn/9N4zV0nn7NNWWVkW7aTc=",
   "permissions": [
@@ -35,7 +35,8 @@
   "commands": {
     "basilisk-toggle": {
       "suggested_key": {
-        "default": "Alt+Shift+J"
+        "default": "Alt+Shift+J",
+        "mac": "Alt+Shift+J"
       },
       "description": "Toggle local page classification"
     }
