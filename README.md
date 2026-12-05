@@ -48,15 +48,15 @@ Edge stores the criterion, enabled state, and slider setting in local extension 
 
 ## System-wide overlay on Windows and macOS
 
-The desktop overlay can also run on its own. It reads visible English text on the display under the pointer, including mail, chat, and other apps. Start the local Laya server using the setup above. The desktop overlay works independently of Edge and its native host registration.
+The desktop overlay uses **TypeSafe Jev** (`jev-latest`). It reads visible English text on the display under the pointer, including mail, chat, and other apps. Create a Python 3.12 virtual environment named `.venv` in the checkout. Set your own `TYPESAFE_API_KEY` in the launcher environment or save the key as a single line in `~/.config/typesafe/key` (Windows: `%USERPROFILE%\.config\typesafe\key`). Keep this file private. The desktop overlay works independently of Edge and its native host registration.
 
 | Platform | One-time desktop setup, from the checkout | Launch |
 | --- | --- | --- |
-| Windows | Install Tesseract OCR with English data (`winget install --id UB-Mannheim.TesseractOCR -e`). Run `.\.venv\Scripts\python.exe -m pip install -r desktop/requirements.txt`. | Double-click **Start Laya.cmd** in the desktop folder. |
-| macOS | Install Tesseract OCR (`brew install tesseract`). Run `.venv/bin/python -m pip install -r desktop/requirements.txt`. | Double-click **Start Laya.command** in the desktop folder. On first activation allow Screen Recording for the requesting process in System Settings, then relaunch if prompted. |
+| Windows | Install Tesseract OCR with English data (`winget install --id UB-Mannheim.TesseractOCR -e`). Run `.\.venv\Scripts\python.exe -m pip install -r desktop/requirements.txt`. | Double-click **Start Jev.cmd** in the desktop folder. |
+| macOS | Install Tesseract OCR (`brew install tesseract`). Run `.venv/bin/python -m pip install -r desktop/requirements.txt`. | Double-click **Start Jev.command** in the desktop folder. On first activation allow Screen Recording for the requesting process in System Settings, then relaunch if prompted. |
 
-1. Choose **Start overlay** from the Jev tray or menu bar icon. Windows also supports a single left-click on the tray icon.
+1. Choose **Start Jev · send text to TypeSafe** from the Jev tray or menu bar icon. Windows also supports a single left-click on the tray icon.
 2. Enter your prompt and click **Apply**. A blank prompt rates reading quality. Move **Green cutoff** to 25%, 50%, 75%, or 100% to recolor existing boxes. Green meets the cutoff, yellow is a weaker positive match, and red is the lowest rating. You can click and scroll through the translucent fills.
 3. Click **×** to clear the boxes and stop capture and classification. The icon stays available to start again. Choose **Quit Jev** to exit completely.
 
-Screen images are processed in memory by local OCR. Recognized text goes to the local Laya service. Jev saves the prompt and cutoff locally and clears the session's text cache when stopped. OCR depends on visible, legible text. Secure desktops, protected video, and content hidden from screen capture cannot be classified.
+Screen images are processed in memory by local OCR. While scanning, the overlay sends recognized passages and the applied prompt to the hosted TypeSafe API. Use it on content you can share with TypeSafe. Jev saves the prompt and cutoff locally and clears the session's text cache when stopped. OCR depends on visible, legible text. Secure desktops, protected video, and content hidden from screen capture cannot be classified.

@@ -1,11 +1,8 @@
 """Exercise the tray action, OCR, helper, rendering, strictness and stop/restart."""
 import argparse
-import json
 import sys
 import tempfile
-import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,7 +14,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--live", action="store_true", help="Use the real screen and a running local Laya.")
+parser.add_argument("--live", action="store_true", help="Use the real screen and hosted Jev on an isolated synthetic display.")
 parser.add_argument("--screen", action="store_true", help="Capture a fixture window on the real desktop.")
 args = parser.parse_args()
 app = QApplication([])
@@ -25,16 +22,6 @@ app.setQuitOnLastWindowClosed(False)
 tmp = tempfile.TemporaryDirectory()
 QSettings.setDefaultFormat(QSettings.IniFormat)
 QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, tmp.name)
-
-class Fixture(BaseHTTPRequestHandler):
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        text = body["state"]["passage"]
-        score = next((value for token, value in (("Garden", 0), ("Office", 2), ("Kitchen", 4))
-                      if token in text), 0)
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(json.dumps({"answers": {"rating": {"score": score}}}).encode())
 
 def wait_for(predicate):
     end = time.monotonic() + 45
@@ -57,8 +44,7 @@ source.setPixmap(sample())
 source.showMaximized()
 QTest.qWait(200)
 if not args.live:
-    server = HTTPServer(("127.0.0.1", 8010), Fixture)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    patch("overlay.SCORER", Path(__file__).with_name("jev_fixture.py")).start()
     if not args.screen:
         patch.object(QScreen, "grabWindow", lambda *a: sample()).start()
     if sys.platform == "darwin" and not args.screen:

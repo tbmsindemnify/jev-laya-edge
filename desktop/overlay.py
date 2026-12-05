@@ -5,7 +5,6 @@ import json
 import math
 import os
 import shutil
-import struct
 import sys
 from pathlib import Path
 
@@ -15,6 +14,7 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QMe
                                QSlider, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 ROOT = Path(__file__).resolve().parents[1]
+SCORER = Path(__file__).with_name("jev.py")
 RGB = {"green": (66, 217, 130), "yellow": (255, 204, 71), "red": (255, 103, 108)}
 FLOAT = Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
 
@@ -82,7 +82,7 @@ class Overlay:
         self.settings = QSettings("JevLaya", "Desktop")
         self.layer = Layer()
         self.panel = Panel(None, FLOAT)
-        self.panel.setWindowTitle("Laya overlay")
+        self.panel.setWindowTitle("Jev overlay")
         self.panel.stop = self.stop
         layout = QVBoxLayout(self.panel)
         row = QHBoxLayout()
@@ -117,9 +117,9 @@ class Overlay:
         self.panel.setFixedWidth(360)
         mac_spaces(self.panel)
         self.tray = QSystemTrayIcon(QIcon(str(ROOT / "edge/icons/jev-32.png")), app)
-        self.tray.setToolTip("Jev · local Laya")
+        self.tray.setToolTip("Jev · sends recognized text to TypeSafe")
         self.menu = QMenu()
-        self.action = self.menu.addAction("Start overlay")
+        self.action = self.menu.addAction("Start Jev · send text to TypeSafe")
         self.action.triggered.connect(self.toggle)
         self.menu.addAction("Quit Jev", self.quit)
         self.tray.setContextMenu(self.menu)
@@ -196,7 +196,7 @@ class Overlay:
         self.cancel()
         self.clear()
         self.panel.hide()
-        self.action.setText("Start overlay")
+        self.action.setText("Start Jev · send text to TypeSafe")
 
     def quit(self):
         self.stop()
@@ -264,7 +264,7 @@ class Overlay:
                     self.process = None
                     try:
                         done(bytes(proc.readAllStandardOutput()))
-                    except (ValueError, KeyError, struct.error, TypeError, IndexError):
+                    except (ValueError, KeyError, TypeError, IndexError):
                         self.timer.stop()
                         self.status.setText("Invalid helper response. Click Apply to retry.")
             proc.deleteLater()
@@ -290,10 +290,7 @@ class Overlay:
         body = json.dumps({"criterion": self.criterion, "items": items}).encode()
 
         def scored(data):
-            size, = struct.unpack("=I", data[:4])
-            if size != len(data) - 4:
-                raise ValueError("Invalid frame")
-            reply = json.loads(data[4:])
+            reply = json.loads(data)
             if "error" in reply:
                 self.timer.stop()
                 self.status.setText(reply["error"])
@@ -305,7 +302,7 @@ class Overlay:
             self.recolor()
             self.score_next()
 
-        self.run(sys.executable, [str(ROOT / "jev-host.py")], struct.pack("=I", len(body)) + body, scored)
+        self.run(sys.executable, [str(SCORER)], body, scored)
 
     def recolor(self):
         cutoff = self.slider.value() * 25

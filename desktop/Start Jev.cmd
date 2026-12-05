@@ -5,4 +5,4 @@ if not exist ".venv\Scripts\pythonw.exe" (
   pause
   exit /b 1
 )
-start "Jev for local Laya" ".venv\Scripts\pythonw.exe" "desktop\overlay.py"
+start "Jev" ".venv\Scripts\pythonw.exe" "desktop\overlay.py"
