@@ -63,18 +63,33 @@ if not args.live:
         patch.object(QScreen, "grabWindow", lambda *a: sample()).start()
     if sys.platform == "darwin" and not args.screen:
         patch("Quartz.CGPreflightScreenCaptureAccess", return_value=True).start()
-overlay = Overlay(app)
+# QSettings(organization, application) uses the native registry on Windows.
+# Give each run its own settings file, including repeated runs on one runner.
+with patch("overlay.QSettings", return_value=QSettings(str(Path(tmp.name) / "test.ini"), QSettings.IniFormat)):
+    overlay = Overlay(app)
 assert overlay.tray.isVisible() and not overlay.active
 overlay.prompt.setText("Kitchen sink")
 overlay.action.trigger()
 wait_for(lambda: len(overlay.layer.boxes) >= 3 and overlay.layer.isVisible())
 if not args.live:
-    assert {label for _, label in overlay.layer.boxes} == set(RGB)
+    assert {label for _, label in overlay.layer.boxes} == set(RGB), (overlay.cache, overlay.label.text())
     frame = overlay.layer.grab().toImage()
     for rect, label in overlay.layer.boxes:
         point = rect.center() * frame.devicePixelRatio()
         color = frame.pixelColor(point)
         assert color.alpha() == 61 and all(abs(a-b) <= 3 for a,b in zip(color.getRgb()[:3], RGB[label]))
+    if args.screen:
+        # Check the OS-composited screen independently of the layer's own backing store.
+        QTest.qWait(100)
+        display = overlay.layer.screen().grabWindow(0).toImage()
+        for rect, label in overlay.layer.boxes:
+            pixel_rect = QRect(rect.topLeft() * display.devicePixelRatio(), rect.size() * display.devicePixelRatio())
+            expected = [round(255*(1-61/255) + channel*61/255) for channel in RGB[label]]
+            def blended(x, y):
+                rgb = display.pixelColor(x, y).getRgb()[:3]
+                return all(abs(a-b) <= 8 for a,b in zip(rgb, expected))
+            assert any(blended(x, y) for y in range(pixel_rect.top(), pixel_rect.bottom(), 2)
+                       for x in range(pixel_rect.left(), pixel_rect.right(), 2)), (label, rect, expected)
 overlay.slider.setValue(2)
 assert overlay.label.text().endswith("50%")
 if not args.live:
