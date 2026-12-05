@@ -1,0 +1,4 @@
+[data-tbm-jev-box="green"] { --tbm-jev-tint: rgb(66 217 130 / 24%); }
+[data-tbm-jev-box="yellow"] { --tbm-jev-tint: rgb(255 204 71 / 24%); }
+[data-tbm-jev-box="red"] { --tbm-jev-tint: rgb(255 103 108 / 24%); }
+[data-tbm-jev-box] { box-shadow: inset 0 0 0 100vmax var(--tbm-jev-tint) !important; }
